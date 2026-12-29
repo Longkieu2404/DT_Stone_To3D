@@ -1,4 +1,5 @@
 import { save, change, currentUser } from "./db.js";
+import { notify } from "./popup.js";
 import { log } from "./history.js";
 
 export const REQUESTS = "paperRequests";
@@ -42,7 +43,11 @@ export async function takeToPrint(cell, record, match, papers) {
     row.short = row.need - used;
   }
   const missing = shortageOf(rows);
-  await requestPaper(cell, missing);
+  try {
+    await requestPaper(cell, missing);
+  } catch {
+    notify(`Đá đã cẩu nhưng CHƯA gửi được yêu cầu in giấy (kiểm tra Database Rules). Hãy báo trực tiếp: ${listText(missing)}`);
+  }
   await log(cell, "Cẩu đá đi in", `${taken.map(x => `${x.code} ${x.type} SL ${x.qty}`).join(", ")}${missing.length ? ` | Thiếu giấy: ${listText(missing)}` : " | Đủ giấy"}`);
   return missing;
 }

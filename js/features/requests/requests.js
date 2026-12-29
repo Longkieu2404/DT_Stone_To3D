@@ -33,5 +33,8 @@ export function mountRequests(root) {
       tr.insertCell().append(button);
     }
     if (!body.rows.length) body.insertRow().insertCell().textContent = "Không có mẫu giấy nào đang thiếu.";
+  }, () => {
+    body.replaceChildren();
+    body.insertRow().insertCell().textContent = "Không đọc được yêu cầu in giấy. Hãy dán lại database.rules.json vào Firebase rồi Publish.";
   });
 }
