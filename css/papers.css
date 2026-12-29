@@ -6,3 +6,6 @@ table { width:100%; border-collapse:collapse; background:var(--panel); }
 th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
 td input { width:72px; }
 .paper-form .sample { grid-column:1 / -1; }
+thead th { background:var(--ink); color:#fff; }
+tbody tr:nth-child(even) { background:#d8e8ee; }
+tbody tr:hover { background:#ffe9a8; }
