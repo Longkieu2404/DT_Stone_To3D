@@ -1,7 +1,7 @@
 import { notify, ask } from "../../core/popup.js";
 import { watch, save, currentUser } from "../../core/db.js";
 import { log } from "../../core/history.js";
-import { compare, shortageOf, requestPaper, takeToPrint, listText } from "../../core/printing.js";
+import { compare, shortageOf, requestPaper, takeToPrint, listText, rankStacks } from "../../core/printing.js";
 import { ROWS, COLUMNS, PATH, STATUSES } from "./shelves.config.js";
 
 const statusOptions = Object.entries(STATUSES).map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
@@ -23,6 +23,7 @@ function mount(root) {
       </select>
       <div id="summary" aria-live="polite"></div>
     </div>
+    <ol class="picks"></ol>
     <div class="rack-wrap"><div class="rack"></div></div>
     <dialog><form autocomplete="off">
       <h2></h2>
@@ -122,6 +123,7 @@ function mount(root) {
       el.title = stones.map(x => `${x.code} ${x.type}: ${x.height || "?"} × ${x.width || "?"} cm, SL ${x.qty || "?"}`).join("\n");
     }
     for (const row of rack.children) row.hidden = (q !== "" || filter === "flag") && !row.querySelector(".cell:not(.dim)");
+    renderPicks(q);
     const found = rack.querySelectorAll(".cell:not(.dim)").length;
     if (q) {
       find("#summary").textContent = found ? `Tìm thấy ở ${found} khoang` : "Không tìm thấy. Thử mã khác hoặc bỏ bộ lọc.";
@@ -135,6 +137,36 @@ function mount(root) {
       };
       find("#summary").append(alertChip);
     }
+  }
+
+  async function takeStack(s) {
+    const missing = shortageOf(s.rows);
+    const text = missing.length ? `Còn thiếu: ${listText(missing)}. Sẽ báo sang mục Giấy in.` : "Đủ giấy.";
+    if (!(await ask(`Cẩu mã ${s.code} ở ${s.cell} đi in? ${text} Giấy đang có sẽ được trừ.`))) return;
+    try {
+      const result = await takeToPrint(s.cell, s.record, x => x.code === s.code && x.height === s.height && x.width === s.width, papers);
+      if (!result) return notify("Khoang vừa được người khác thay đổi. Hãy chọn lại.");
+      notify(result.length ? `Đã báo in thêm: ${listText(result)}` : "Đã ghi nhận cẩu đá, đủ giấy.");
+    } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
+  }
+
+  function renderPicks(q) {
+    const stacks = q ? rankStacks(data, papers, q) : [];
+    [...rack.children].forEach((row, i) => {
+      const best = stacks.findIndex(s => s.cell.startsWith(`D${i + 1}-`));
+      row.style.order = q ? (best < 0 ? stacks.length : best) : "";
+    });
+    find(".picks").replaceChildren(...stacks.map(s => {
+      const item = document.createElement("li");
+      item.className = s.short ? "short" : "enough";
+      const text = Object.assign(document.createElement("span"), {
+        textContent: `${s.record.flags ? "⚠ " : ""}${s.cell} · ${s.code} (${s.height}×${s.width}) · ${s.rows.map(x => `${x.type}: đá ${x.need}, giấy ${x.have}`).join("; ")} · ${s.short ? `Thiếu ${s.short} tờ` : "Đủ giấy"}`
+      });
+      const button = Object.assign(document.createElement("button"), { textContent: "Cẩu đi in", className: "primary" });
+      button.onclick = () => takeStack(s);
+      item.append(text, button);
+      return item;
+    }));
   }
 
   function open(id, r, c) {
@@ -229,7 +261,7 @@ function mount(root) {
   find(".cancel").onclick = () => dialog.close();
   find("#q").oninput = find("#filter").onchange = render;
   render();
-  const stopPapers = watch("papers", value => { papers = value; });
+  const stopPapers = watch("papers", value => { papers = value; render(); });
   const stopShelves = watch(PATH, value => { data = value; render(); }, () => notify("Không đọc được dữ liệu. Kiểm tra Database Rules."));
   return () => { stopPapers(); stopShelves(); };
 }

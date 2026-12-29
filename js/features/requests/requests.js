@@ -5,8 +5,9 @@ import { notify, ask } from "../../core/popup.js";
 
 export const isPrinter = () => { try { return localStorage.getItem("isPrinter") === "1"; } catch { return false; } };
 
-function mount(root) {
+export function mountRequests(root) {
   root.innerHTML = `
+    <h2>Giấy cần in</h2>
     <p><label class="check"><input type="checkbox"> Máy này của nhân viên in giấy (hiện popup khi có yêu cầu mới)</label></p>
     <div class="table-wrap"><table>
       <thead><tr><th>Thời gian</th><th>Vị trí</th><th>Giấy cần in</th><th>Người cẩu</th><th></th></tr></thead>
@@ -34,5 +35,3 @@ function mount(root) {
     if (!body.rows.length) body.insertRow().insertCell().textContent = "Không có mẫu giấy nào đang thiếu.";
   });
 }
-
-export default { id: "can-in", title: "Cần in giấy", mount };

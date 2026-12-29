@@ -46,3 +46,20 @@ export async function takeToPrint(cell, record, match, papers) {
   await log(cell, "Cẩu đá đi in", `${taken.map(x => `${x.code} ${x.type} SL ${x.qty}`).join(", ")}${missing.length ? ` | Thiếu giấy: ${listText(missing)}` : " | Đủ giấy"}`);
   return missing;
 }
+
+export function rankStacks(shelves, papers, q) {
+  const stacks = [];
+  for (const [cell, record] of Object.entries(shelves)) {
+    if (!["waiting", "full"].includes(record.status)) continue;
+    const groups = {};
+    for (const x of Object.values(record.stones || {})) {
+      if (String(x.code).toLowerCase().includes(q)) (groups[JSON.stringify([x.code, x.height, x.width])] ||= []).push(x);
+    }
+    for (const stones of Object.values(groups)) {
+      const rows = compare(stones, papers);
+      const { code, height, width } = stones[0];
+      stacks.push({ cell, record, code, height, width, rows, short: rows.reduce((n, x) => n + x.short, 0) });
+    }
+  }
+  return stacks.sort((a, b) => !!a.record.flags - !!b.record.flags || a.short - b.short || a.record.at - b.record.at);
+}

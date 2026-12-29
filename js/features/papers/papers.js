@@ -1,5 +1,6 @@
 import { notify, ask } from "../../core/popup.js";
 import { watch, change, currentUser } from "../../core/db.js";
+import { mountRequests } from "../requests/requests.js";
 import { log } from "../../core/history.js";
 
 const PATH = "papers";
@@ -9,6 +10,8 @@ const fail = () => notify("Chưa lưu được. Kiểm tra mạng và quyền tr
 
 function mount(root) {
   root.innerHTML = `
+    <section class="requests"></section>
+    <h2>Kho giấy</h2>
     <form autocomplete="off" class="paper-form">
       <label class="sample">Chọn mẫu trên kệ <select></select></label>
       <label>Mã giấy <input autocomplete="off" name="code" required maxlength="40"></label>
@@ -98,7 +101,8 @@ function mount(root) {
     );
     picker.value = samples.has(chosen) ? chosen : "";
   });
-  return () => { stopPapers(); stopShelves(); };
+  const stopRequests = mountRequests(find(".requests"));
+  return () => { stopPapers(); stopShelves(); stopRequests(); };
 }
 
 export default { id: "giay-in", title: "Giấy in", mount };

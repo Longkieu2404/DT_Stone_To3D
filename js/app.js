@@ -1,19 +1,18 @@
 import { notify } from "./core/popup.js";
 import * as db from "./core/db.js";
 import shelves from "./features/shelves/shelves.js";
-import suggest from "./features/suggest/suggest.js";
-import requests, { isPrinter } from "./features/requests/requests.js";
+import { isPrinter } from "./features/requests/requests.js";
 import papers from "./features/papers/papers.js";
 import history from "./features/history/history.js";
 
-const features = [shelves, suggest, requests, papers, history];
+const features = [shelves, papers, history];
 
 const $ = id => document.getElementById(id);
 let unmount, stopRequests, known, pending = 0, signedIn = false;
 
 function badge() {
-  const link = document.querySelector('nav a[href="#can-in"]');
-  if (link) link.textContent = pending ? `${requests.title} (${pending})` : requests.title;
+  const link = document.querySelector('nav a[href="#giay-in"]');
+  if (link) link.textContent = pending ? `${papers.title} (${pending})` : papers.title;
 }
 
 function follow() {
@@ -23,7 +22,7 @@ function follow() {
     const keys = Object.keys(value);
     pending = keys.length;
     badge();
-    if (isPrinter() && keys.some(key => !known?.has(key))) notify(`Có ${pending} yêu cầu in giấy đang chờ. Mở mục "Cần in giấy".`);
+    if (isPrinter() && keys.some(key => !known?.has(key))) notify(`Có ${pending} yêu cầu in giấy đang chờ. Mở mục "Giấy in".`);
     known = new Set(keys);
   });
 }
