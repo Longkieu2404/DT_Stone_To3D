@@ -61,13 +61,17 @@ $("login").onsubmit = async e => {
   try { await db.login(e.target.email.value, e.target.password.value); e.target.reset(); }
   catch { notify("Không đăng nhập được. Kiểm tra email, mật khẩu và mạng."); }
 };
-$("logout").onclick = () => db.logout();
+$("logout").onclick = () => {
+  document.querySelector("header").classList.remove("open");
+  db.logout();
+};
 const setMenu = open => {
   document.querySelector("header").classList.toggle("open", open);
   $("menu").setAttribute("aria-expanded", open);
 };
 $("menu").onclick = () => setMenu($("menu").getAttribute("aria-expanded") !== "true");
-$("nav").onclick = () => setMenu(false);
+$("nav").onclick = $("backdrop").onclick = () => setMenu(false);
+document.addEventListener("keydown", e => e.key === "Escape" && setMenu(false));
 window.onhashchange = route;
 db.init(onUser, () => {}).catch(() => {
   notify("Không tải được Firebase. Kiểm tra mạng và cấu hình.");

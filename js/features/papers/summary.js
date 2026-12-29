@@ -33,7 +33,7 @@ export function mountSummary(root) {
       for (const text of [x.code, x.type, `${x.height} × ${x.width}`, x.need, x.have, x.short]) tr.insertCell().textContent = text;
     }
     total.textContent = rows.length ? `${rows.length} mẫu, tổng cộng ${rows.reduce((n, x) => n + x.short, 0)} tờ cần in.` : "";
-    if (!rows.length) body.insertRow().insertCell().textContent = "Đủ giấy cho toàn bộ đá đang chờ in.";
+    if (!rows.length) Object.assign(body.insertRow().insertCell(), { colSpan: 6 }).textContent = "Đủ giấy cho toàn bộ đá đang chờ in.";
   }
 
   render();

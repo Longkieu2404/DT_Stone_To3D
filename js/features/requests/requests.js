@@ -52,12 +52,12 @@ export function mountRequests(root) {
       button.onclick = () => issue(key, r);
       tr.insertCell().append(button);
     }
-    if (!open.length) body.insertRow().insertCell().textContent = "Không có yêu cầu xuất giấy nào.";
+    if (!open.length) Object.assign(body.insertRow().insertCell(), { colSpan: 5 }).textContent = "Không có yêu cầu xuất giấy nào.";
   }
 
   const a = watch(REQUESTS, value => { requests = value; render(); }, () => {
     body.replaceChildren();
-    body.insertRow().insertCell().textContent = "Không đọc được yêu cầu. Hãy dán lại database.rules.json vào Firebase rồi Publish.";
+    Object.assign(body.insertRow().insertCell(), { colSpan: 5 }).textContent = "Không đọc được yêu cầu. Hãy dán lại database.rules.json vào Firebase rồi Publish.";
   });
   const b = watch("papers", value => { papers = value; render(); });
   return () => { a(); b(); };

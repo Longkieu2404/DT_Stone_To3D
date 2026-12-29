@@ -69,7 +69,7 @@ function mount(root) {
       .filter(([, p]) => p.code.includes(q))
       .sort(([, a], [, b]) => a.code.localeCompare(b.code) || a.type.localeCompare(b.type));
     body.replaceChildren(...list.map(([key, p]) => row(key, p)));
-    if (!list.length) body.insertRow().insertCell().textContent = q ? "Không tìm thấy mã giấy." : "Chưa có giấy. Thêm mẫu đầu tiên ở trên.";
+    if (!list.length) Object.assign(body.insertRow().insertCell(), { colSpan: 6 }).textContent = q ? "Không tìm thấy mã giấy." : "Chưa có giấy. Thêm mẫu đầu tiên ở trên.";
   }
 
   form.onsubmit = async e => {
