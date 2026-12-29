@@ -163,14 +163,16 @@ function mount(root) {
     });
     find(".picks").replaceChildren(...stacks.map(s => {
       const item = document.createElement("li");
-      item.className = !s.short ? "enough" : s.short <= FEW_SHORT ? "few" : "many";
+      const total = s.short + s.otherShort;
+      item.className = !total ? "enough" : total <= FEW_SHORT ? "few" : "many";
       const lack = rows => rows.filter(x => x.short).map(x => `${x.code} ${x.type}: ${x.short}`).join(", ");
       const text = Object.assign(document.createElement("span"), {
         textContent: [
           `${s.record.flags ? "⚠ " : ""}${s.cell}`,
           `${s.code} (${s.height}×${s.width})`,
           s.short ? `Thiếu ${lack(s.rows)}` : "Đủ giấy",
-          s.otherShort ? `Mẫu khác cùng chồng thiếu ${lack(s.others)}` : s.others.length ? "Có mẫu khác cùng chồng" : ""
+          s.otherShort ? `Mẫu khác cùng chồng thiếu ${lack(s.others)}` : s.others.length ? "Có mẫu khác cùng chồng" : "",
+          total ? `Tổng thiếu ${total} tờ` : ""
         ].filter(Boolean).join(" · ")
       });
       const addButton = (label, whole, className) => {
