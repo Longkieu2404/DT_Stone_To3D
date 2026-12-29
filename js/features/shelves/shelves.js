@@ -11,6 +11,8 @@ const describe = d => [
   d?.note ? `Ghi chú: ${d.note}` : ""
 ].filter(Boolean).join(" | ");
 
+const TAKE_ALL = "Lấy tất cả đá đi in";
+
 function mount(root) {
   root.innerHTML = `
     <div class="toolbar">
@@ -153,7 +155,7 @@ function mount(root) {
     find(".flags").textContent = flags.map(x => `⚠ ${x.reason} (${x.by}, ${new Date(x.at).toLocaleString("vi-VN")})`).join("\n");
     find(".actions .primary").textContent = flags.length ? "Đã cập nhật" : "Lưu khoang";
     const taken = new Set(stonesOf(d).map(x => `Lấy ${x.code} (${x.type}) đi in`));
-    form.elements.report.replaceChildren(...[...taken, "Thêm tấm đá mới", "Thay đổi khác"].map(text => new Option(text)));
+    form.elements.report.replaceChildren(...[...taken, ...(taken.size ? [TAKE_ALL] : []), "Thêm tấm đá mới", "Thay đổi khác"].map(text => new Option(text)));
     find(".report").hidden = statusOf(d) === "empty";
     dialog.showModal();
   }
@@ -200,6 +202,7 @@ function mount(root) {
     const d = data[selected] || {};
     const reason = form.elements.report.value;
     const by = currentUser(), at = Date.now();
+    if (reason === TAKE_ALL) return takeAll();
     dialog.close();
     try {
       await Promise.all([
@@ -208,6 +211,20 @@ function mount(root) {
       ]);
     } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
   };
+
+  async function takeAll() {
+    if (!(await ask("Đã lấy hết đá trong khoang đi in? Khoang sẽ chuyển về Trống."))) return;
+    const before = data[selected];
+    if (before?.at !== openedAt) return notify("Khoang vừa được người khác thay đổi. Hãy đóng và mở lại.");
+    const next = { status: "empty", note: before.note || "", by: currentUser(), at: Date.now() };
+    const saving = Promise.all([
+      save(PATH, selected, next),
+      log(selected, TAKE_ALL, `Trước: ${describe(before)} → Sau: ${describe(next)}`)
+    ]);
+    dialog.close();
+    try { await saving; }
+    catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
+  }
 
   find(".cancel").onclick = () => dialog.close();
   find("#q").oninput = find("#filter").onchange = render;
