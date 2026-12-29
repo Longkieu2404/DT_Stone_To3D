@@ -3,9 +3,8 @@ import * as db from "./core/db.js";
 import shelves from "./features/shelves/shelves.js";
 import { isPrinter } from "./features/requests/requests.js";
 import papers from "./features/papers/papers.js";
-import history from "./features/history/history.js";
 
-const features = [shelves, papers, history];
+const features = [shelves, papers];
 
 const $ = id => document.getElementById(id);
 let unmount, stopRequests, known, pending = 0, signedIn = false;
@@ -19,10 +18,10 @@ function follow() {
   stopRequests?.();
   known = undefined;
   stopRequests = db.watch("paperRequests", value => {
-    const keys = Object.keys(value);
+    const keys = Object.keys(value).filter(key => !value[key].done);
     pending = keys.length;
     badge();
-    if (isPrinter() && keys.some(key => !known?.has(key))) notify(`Có ${pending} yêu cầu in giấy đang chờ. Mở mục "Giấy in".`);
+    if (isPrinter() && keys.some(key => !known?.has(key))) notify(`Có ${pending} yêu cầu xuất giấy đang chờ. Mở mục "Giấy in".`);
     known = new Set(keys);
   });
 }

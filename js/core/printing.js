@@ -1,9 +1,10 @@
 import { save, change, currentUser } from "./db.js";
 import { notify } from "./popup.js";
+import { snapshot } from "./undo.js";
 import { log } from "./history.js";
 
 export const REQUESTS = "paperRequests";
-const idOf = x => [String(x.code).trim().toUpperCase(), x.type, Number(x.height), Number(x.width)].join("|");
+export const idOf = x => [String(x.code).trim().toUpperCase(), x.type, Number(x.height), Number(x.width)].join("|");
 
 export function compare(stones, papers) {
   const stock = {};
@@ -14,12 +15,28 @@ export function compare(stones, papers) {
   });
 }
 
+export function available(papers, requests) {
+  const reserved = {};
+  for (const r of Object.values(requests)) {
+    if (!r.done) for (const x of Object.values(r.items || {})) reserved[idOf(x)] = (reserved[idOf(x)] || 0) + x.qty;
+  }
+  return Object.fromEntries(Object.entries(papers).map(([key, p]) => {
+    const used = Math.min(p.qty, reserved[idOf(p)] || 0);
+    if (used) reserved[idOf(p)] -= used;
+    return [key, { ...p, qty: p.qty - used }];
+  }));
+}
+
+export const sheetsOf = stones => stones.filter(x => Number(x.qty) > 0).map(({ code, type, height, width, qty }) => ({ code, type, height, width, qty: Number(qty) }));
+
 export const listText = items => items.map(x => `${x.code} ${x.type} (${x.height}×${x.width}): ${x.qty} tờ`).join(", ");
 
 export async function requestPaper(cell, items) {
   if (!items.length) return;
   const at = Date.now();
-  await save(REQUESTS, `${at}-${Math.random().toString(36).slice(2, 8)}`, { cell, items, by: currentUser(), at });
+  const key = `${at}-${Math.random().toString(36).slice(2, 8)}`;
+  await save(REQUESTS, key, { cell, items, by: currentUser(), at });
+  return key;
 }
 
 export const shortageOf = rows => rows.filter(x => x.short).map(({ code, type, height, width, short }) => ({ code, type, height, width, qty: short }));
@@ -29,25 +46,17 @@ export async function takeToPrint(cell, record, match, papers) {
   const taken = stones.filter(match), left = stones.filter(x => !match(x));
   const by = currentUser(), at = Date.now();
   const next = left.length ? { ...record, stones: left, by, at } : { status: "empty", note: record.note || "", by, at };
+  next.undo = { prev: snapshot(record), action: "Cẩu đá đi in" };
   const done = await change("shelves", cell, old => !old ? null : old.at !== record.at ? undefined : next);
   if (!done) return null;
-  const rows = compare(taken, papers);
-  for (const row of rows) {
-    const key = Object.keys(papers).find(k => idOf(papers[k]) === idOf(row));
-    let used = 0;
-    if (key && row.need) await change("papers", key, old => {
-      if (!old) return null;
-      used = Math.min(old.qty, row.need);
-      return { ...old, qty: old.qty - used, by, at };
-    });
-    row.short = row.need - used;
-  }
-  const missing = shortageOf(rows);
+  const missing = shortageOf(compare(taken, papers)), items = sheetsOf(taken);
+  let request;
   try {
-    await requestPaper(cell, missing);
+    request = await requestPaper(cell, items);
   } catch {
-    notify(`Đá đã cẩu nhưng CHƯA gửi được yêu cầu in giấy (kiểm tra Database Rules). Hãy báo trực tiếp: ${listText(missing)}`);
+    notify(`Đá đã cẩu nhưng CHƯA gửi được yêu cầu xuất giấy (kiểm tra Database Rules). Hãy báo trực tiếp: ${listText(items)}`);
   }
+  await change("shelves", cell, old => !old ? null : old.at !== at ? undefined : { ...old, undo: { ...old.undo, request: request || null } });
   await log(cell, "Cẩu đá đi in", `${taken.map(x => `${x.code} ${x.type} SL ${x.qty}`).join(", ")}${missing.length ? ` | Thiếu giấy: ${listText(missing)}` : " | Đủ giấy"}`);
   return missing;
 }

@@ -11,7 +11,7 @@
     js/app.js               đăng ký chức năng, chuyển trang
     js/config/              cấu hình Firebase
     js/core/                db, history, popup, printing
-    js/features/            shelves, requests, papers, history
+    js/features/            shelves, requests, papers, history (lịch sử từng khoang)
     database.rules.json     quy tắc bảo mật
 
 ## Chạy thử trên máy
@@ -37,7 +37,7 @@ Trong thư mục dự án: `python -m http.server 8000`, mở http://localhost:8
 3. Thêm CSS vào index.html và quyền cho nhánh dữ liệu mới trong database.rules.json.
 
 ## Chức năng
-Kệ hàng (tìm mã đá sẽ xếp chồng theo giấy đang có), Giấy in (gồm giấy cần in), Lịch sử.
+Kệ hàng (tìm mã đá sẽ xếp chồng theo giấy đang có), Giấy in (gồm giấy cần in). Lịch sử xem trong từng khoang.
 
 ## Cập nhật bản online
 `git pull`, sửa file, `git add .`, `git commit -m "..."`, `git push`.

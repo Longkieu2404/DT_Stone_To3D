@@ -39,3 +39,6 @@ dialog input, dialog select, dialog textarea { width:100%; }
 .stone-actions { display:flex; justify-content:space-between; }
 .stone-actions .remove { margin-left:auto; }
 @media (max-width:480px) { .stone-head { grid-template-columns:1fr 1fr; } .stone-head label:first-child { grid-column:1 / -1; } }
+.history article { border-left:4px solid var(--accent); padding:4px 12px; margin-bottom:14px; }
+.history small { display:block; color:var(--muted); }
+.history ul { margin:4px 0 0; padding-left:18px; }

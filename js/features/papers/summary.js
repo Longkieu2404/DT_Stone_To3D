@@ -1,16 +1,16 @@
 import { watch } from "../../core/db.js";
-import { compare } from "../../core/printing.js";
+import { compare, available } from "../../core/printing.js";
 
 export function mountSummary(root) {
   root.innerHTML = `
     <h2>Tổng hợp giấy cần in cho đá trên kệ</h2>
     <p class="total" aria-live="polite"></p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Mã giấy</th><th>Loại</th><th>Dài × Ngang (cm)</th><th>Đá chờ in</th><th>Giấy đang có</th><th>Cần in</th></tr></thead>
+      <thead><tr><th>Mã giấy</th><th>Loại</th><th>Dài × Ngang (cm)</th><th>Đá chờ in</th><th>Giấy còn dùng được</th><th>Cần in</th></tr></thead>
       <tbody></tbody>
     </table></div>`;
   const body = root.querySelector("tbody"), total = root.querySelector(".total");
-  let shelves = {}, papers = {};
+  let shelves = {}, papers = {}, requests = {};
 
   function render() {
     const groups = new Map();
@@ -24,7 +24,7 @@ export function mountSummary(root) {
         groups.set(key, group);
       }
     }
-    const rows = compare([...groups.values()], papers)
+    const rows = compare([...groups.values()], available(papers, requests))
       .filter(x => x.short)
       .sort((a, b) => a.code.localeCompare(b.code) || a.type.localeCompare(b.type));
     body.replaceChildren();
@@ -39,5 +39,6 @@ export function mountSummary(root) {
   render();
   const a = watch("shelves", value => { shelves = value; render(); });
   const b = watch("papers", value => { papers = value; render(); });
-  return () => { a(); b(); };
+  const c = watch("paperRequests", value => { requests = value; render(); });
+  return () => { a(); b(); c(); };
 }

@@ -1,7 +1,9 @@
 import { notify, ask } from "../../core/popup.js";
 import { watch, save, currentUser } from "../../core/db.js";
+import { showHistory } from "../history/cell-history.js";
+import { snapshot, undoCell } from "../../core/undo.js";
 import { log } from "../../core/history.js";
-import { compare, shortageOf, requestPaper, takeToPrint, listText, rankStacks } from "../../core/printing.js";
+import { compare, shortageOf, requestPaper, takeToPrint, listText, rankStacks, available, sheetsOf } from "../../core/printing.js";
 import { ROWS, COLUMNS, PATH, STATUSES } from "./shelves.config.js";
 
 const statusOptions = Object.entries(STATUSES).map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
@@ -38,13 +40,14 @@ function mount(root) {
       <p><button type="button" class="add">Thêm mã đá</button></p>
       <label>Ghi chú bàn giao <textarea autocomplete="off" name="note" maxlength="300" rows="3"></textarea></label>
       <p class="meta"></p>
+      <p><button type="button" class="view-history">Xem lịch sử khoang này</button> <button type="button" class="undo">Hoàn tác thay đổi gần nhất</button></p>
       <div class="actions"><button type="button" class="cancel">Đóng</button><button class="primary">Lưu khoang</button></div>
     </form></dialog>`;
 
   const find = s => root.querySelector(s);
   const rack = find(".rack"), dialog = find("dialog"), form = find("form");
   const cells = {};
-  let data = {}, selected, openedAt, papers = {};
+  let data = {}, selected, openedAt, papers = {}, requests = {};
 
   for (let r = 1; r <= ROWS; r++) {
     const row = document.createElement("div");
@@ -141,17 +144,17 @@ function mount(root) {
 
   async function takeStack(s) {
     const missing = shortageOf(s.rows);
-    const text = missing.length ? `Còn thiếu: ${listText(missing)}. Sẽ báo sang mục Giấy in.` : "Đủ giấy.";
-    if (!(await ask(`Cẩu mã ${s.code} ở ${s.cell} đi in? ${text} Giấy đang có sẽ được trừ.`))) return;
+    const text = missing.length ? `Còn thiếu: ${listText(missing)}. Cần in thêm.` : "Kho đủ giấy.";
+    if (!(await ask(`Cẩu mã ${s.code} ở ${s.cell} đi in? ${text} Yêu cầu xuất giấy sẽ gửi sang mục Giấy in.`))) return;
     try {
-      const result = await takeToPrint(s.cell, s.record, x => x.code === s.code && x.height === s.height && x.width === s.width, papers);
+      const result = await takeToPrint(s.cell, s.record, x => x.code === s.code && x.height === s.height && x.width === s.width, available(papers, requests));
       if (!result) return notify("Khoang vừa được người khác thay đổi. Hãy chọn lại.");
-      notify(result.length ? `Đã báo in thêm: ${listText(result)}` : "Đã ghi nhận cẩu đá, đủ giấy.");
+      notify(result.length ? `Đã báo xuất giấy. Còn thiếu: ${listText(result)}` : "Đã báo nhân viên in giấy xuất giấy.");
     } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
   }
 
   function renderPicks(q) {
-    const stacks = q ? rankStacks(data, papers, q) : [];
+    const stacks = q ? rankStacks(data, available(papers, requests), q) : [];
     [...rack.children].forEach((row, i) => {
       const best = stacks.findIndex(s => s.cell.startsWith(`D${i + 1}-`));
       row.style.order = q ? (best < 0 ? stacks.length : best) : "";
@@ -190,6 +193,7 @@ function mount(root) {
     const taken = new Set(stonesOf(d).map(x => `Lấy ${x.code} (${x.type}) đi in`));
     form.elements.report.replaceChildren(...[...taken, ...(taken.size ? [TAKE_ALL] : []), "Thêm tấm đá mới", "Thay đổi khác"].map(text => new Option(text)));
     find(".report").hidden = statusOf(d) === "empty";
+    find(".undo").hidden = !d.undo;
     dialog.showModal();
   }
 
@@ -211,7 +215,7 @@ function mount(root) {
     try {
       const before = data[selected];
       if (before?.at !== openedAt) return notify("Khoang vừa được người khác thay đổi. Hãy đóng và mở lại.");
-      const next = { status, stones: needsStones ? stones : [], note, by: currentUser(), at: Date.now() };
+      const next = { status, stones: needsStones ? stones : [], note, by: currentUser(), at: Date.now(), undo: { prev: snapshot(before), action: "Cập nhật khoang" } };
       const action = before?.flags ? "Cập nhật khoang (xử lý báo thay đổi)" : "Cập nhật khoang";
       const saving = Promise.all([
         save(PATH, selected, next),
@@ -237,11 +241,13 @@ function mount(root) {
     const by = currentUser(), at = Date.now();
     if (reason === TAKE_ALL) return takeAll();
     dialog.close();
+    const cell = selected;
     try {
+      const request = await requestPaper(cell, sheetsOf(Object.values(d.stones || {}).filter(x => reason === `Lấy ${x.code} (${x.type}) đi in`)));
+      const undo = { prev: snapshot(d), action: "Báo thay đổi", request: request || null };
       await Promise.all([
-        save(PATH, selected, { ...d, status: statusOf(d), flags: [...Object.values(d.flags || {}), { reason, by, at }], by, at }),
-        log(selected, "Báo thay đổi", reason),
-        requestPaper(selected, shortageOf(compare(Object.values(d.stones || {}).filter(x => reason === `Lấy ${x.code} (${x.type}) đi in`), papers)))
+        save(PATH, cell, { ...d, status: statusOf(d), flags: [...Object.values(d.flags || {}), { reason, by, at }], by, at, undo }),
+        log(cell, "Báo thay đổi", reason)
       ]);
     } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
   };
@@ -252,18 +258,30 @@ function mount(root) {
     if (before?.at !== openedAt) return notify("Khoang vừa được người khác thay đổi. Hãy đóng và mở lại.");
     dialog.close();
     try {
-      const missing = await takeToPrint(selected, before, () => true, papers);
+      const missing = await takeToPrint(selected, before, () => true, available(papers, requests));
       if (!missing) return notify("Khoang vừa được người khác thay đổi. Hãy mở lại.");
-      if (missing.length) notify(`Thiếu giấy, đã báo in: ${listText(missing)}`);
+      notify(missing.length ? `Đã báo xuất giấy. Còn thiếu: ${listText(missing)}` : "Đã báo nhân viên in giấy xuất giấy.");
     } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
   }
+
+  find(".view-history").onclick = () => showHistory(selected, find("h2").textContent);
+  find(".undo").onclick = async () => {
+    const cell = selected, record = data[cell];
+    if (record?.at !== openedAt || !record.undo) return notify("Khoang vừa được người khác thay đổi. Hãy đóng và mở lại.");
+    if (!(await ask(`Hoàn tác "${record.undo.action}" của ${record.by}? Khoang sẽ trở về: ${describe(record.undo.prev)}`))) return;
+    dialog.close();
+    try {
+      if (!(await undoCell(cell, record))) notify("Khoang vừa được người khác thay đổi, chưa hoàn tác.");
+    } catch { notify("Chưa hoàn tác được trọn vẹn. Kiểm tra lại khoang, kho giấy và giấy cần in."); }
+  };
 
   find(".cancel").onclick = () => dialog.close();
   find("#q").oninput = find("#filter").onchange = render;
   render();
   const stopPapers = watch("papers", value => { papers = value; render(); });
   const stopShelves = watch(PATH, value => { data = value; render(); }, () => notify("Không đọc được dữ liệu. Kiểm tra Database Rules."));
-  return () => { stopPapers(); stopShelves(); };
+  const stopRequests = watch("paperRequests", value => { requests = value; render(); });
+  return () => { stopPapers(); stopShelves(); stopRequests(); };
 }
 
 export default { id: "ke-hang", title: "Kệ hàng", mount };
