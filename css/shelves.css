@@ -19,12 +19,12 @@
 .rack { display:flex; flex-direction:column; }
 .picks { list-style:none; padding:0; margin:0 0 12px; counter-reset:pick; }
 .picks:empty { display:none; }
-.picks li { counter-increment:pick; display:flex; gap:10px; align-items:center; border-left:8px solid; padding:8px 10px; margin-bottom:6px; }
+.picks li { counter-increment:pick; display:flex; flex-wrap:wrap; gap:10px; align-items:center; border-left:8px solid; padding:8px 10px; margin-bottom:6px; }
 .picks li::before { content:counter(pick); font-weight:700; }
 .picks li.enough { border-color:#2e8b47; background:#d6f2dc; }
 .picks li.few { border-color:#e0a800; background:#fff1b8; }
 .picks li.many { border-color:#c62828; background:#ffd9d6; }
-.picks span { flex:1; }
+.picks span { flex:1; min-width:220px; }
 .chip { padding:4px 8px; border-radius:4px; border:1px solid var(--line); }
 .cell span, .cell strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cell.dim { opacity:.2; }

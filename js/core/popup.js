@@ -16,7 +16,6 @@ function open(message, buttons) {
 
 export const notify = message => open(message, [["Đóng", "ok", "primary"]]);
 export const ask = message => open(message, [["Hủy", "cancel"], ["Đồng ý", "ok", "primary"]]).then(value => value === "ok");
-export const choose = (message, choices) => open(message, [["Hủy", "cancel"], ...choices.map(([text, value]) => [text, value, "primary"])]);
 
 let warned = false;
 document.addEventListener("invalid", async e => {

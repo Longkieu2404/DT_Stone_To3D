@@ -1,4 +1,4 @@
-import { notify, ask, choose } from "../../core/popup.js";
+import { notify, ask } from "../../core/popup.js";
 import { watch, save, currentUser } from "../../core/db.js";
 import { showHistory } from "../history/cell-history.js";
 import { snapshot, undoCell } from "../../core/undo.js";
@@ -142,23 +142,16 @@ function mount(root) {
     }
   }
 
-  async function takeStack(s) {
-    const same = x => x.code === s.code && x.height === s.height && x.width === s.width;
-    const lack = rows => {
-      const missing = shortageOf(rows);
-      return missing.length ? `thiếu ${listText(missing)}` : "đủ giấy";
-    };
-    let match = same;
-    if (s.others.length) {
-      const choice = await choose(`Cẩu đá ở ${s.cell}. Chỉ mã ${s.code} (${s.height}×${s.width}): ${lack(s.rows)}. Cả chồng: ${lack([...s.rows, ...s.others])}.`,
-        [[`Chỉ mã ${s.code}`, "code"], ["Cả chồng", "all"]]);
-      if (choice !== "code" && choice !== "all") return;
-      if (choice === "all") match = () => true;
-    } else if (!(await ask(`Cẩu mã ${s.code} ở ${s.cell} đi in? Giấy: ${lack(s.rows)}.`))) return;
+  async function takeStack(s, whole) {
+    const match = whole ? () => true : x => x.code === s.code && x.height === s.height && x.width === s.width;
+    const missing = shortageOf(whole ? [...s.rows, ...s.others] : s.rows);
+    const title = whole ? `Cẩu cả chồng ở ${s.cell}?` : `Cẩu mã ${s.code} ở ${s.cell}?`;
+    const paper = missing.length ? `Thiếu giấy:\n${missing.map(x => `${x.code} ${x.type}: ${x.qty} tờ`).join("\n")}` : "Đủ giấy.";
+    if (!(await ask(`${title}\n${paper}`))) return;
     try {
       const result = await takeToPrint(s.cell, s.record, match, available(papers, requests));
       if (!result) return notify("Khoang vừa được người khác thay đổi. Hãy chọn lại.");
-      notify(result.length ? `Đã báo xuất giấy. Còn thiếu: ${listText(result)}` : "Đã báo nhân viên in giấy xuất giấy.");
+      notify("Đã gửi yêu cầu xuất giấy.");
     } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
   }
 
@@ -180,9 +173,14 @@ function mount(root) {
           s.otherShort ? `Mẫu khác cùng chồng thiếu ${lack(s.others)}` : s.others.length ? "Có mẫu khác cùng chồng" : ""
         ].filter(Boolean).join(" · ")
       });
-      const button = Object.assign(document.createElement("button"), { textContent: "Cẩu đi in", className: "primary" });
-      button.onclick = () => takeStack(s);
-      item.append(text, button);
+      const addButton = (label, whole, className) => {
+        const button = Object.assign(document.createElement("button"), { textContent: label, className });
+        button.onclick = () => takeStack(s, whole);
+        item.append(button);
+      };
+      item.append(text);
+      addButton(s.others.length ? `Cẩu mã ${s.code}` : "Cẩu đi in", false, "primary");
+      if (s.others.length) addButton("Cẩu cả chồng", true, "");
       return item;
     }));
   }
