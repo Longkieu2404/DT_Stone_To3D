@@ -1,4 +1,4 @@
-import { notify, ask } from "../../core/popup.js";
+import { notify, ask, choose } from "../../core/popup.js";
 import { watch, save, currentUser } from "../../core/db.js";
 import { showHistory } from "../history/cell-history.js";
 import { snapshot, undoCell } from "../../core/undo.js";
@@ -143,11 +143,20 @@ function mount(root) {
   }
 
   async function takeStack(s) {
-    const missing = shortageOf(s.rows);
-    const text = missing.length ? `Còn thiếu: ${listText(missing)}. Cần in thêm.` : "Kho đủ giấy.";
-    if (!(await ask(`Cẩu mã ${s.code} ở ${s.cell} đi in? ${text} Yêu cầu xuất giấy sẽ gửi sang mục Giấy in.`))) return;
+    const same = x => x.code === s.code && x.height === s.height && x.width === s.width;
+    const lack = rows => {
+      const missing = shortageOf(rows);
+      return missing.length ? `thiếu ${listText(missing)}` : "đủ giấy";
+    };
+    let match = same;
+    if (s.others.length) {
+      const choice = await choose(`Cẩu đá ở ${s.cell}. Chỉ mã ${s.code} (${s.height}×${s.width}): ${lack(s.rows)}. Cả chồng: ${lack([...s.rows, ...s.others])}.`,
+        [[`Chỉ mã ${s.code}`, "code"], ["Cả chồng", "all"]]);
+      if (choice !== "code" && choice !== "all") return;
+      if (choice === "all") match = () => true;
+    } else if (!(await ask(`Cẩu mã ${s.code} ở ${s.cell} đi in? Giấy: ${lack(s.rows)}.`))) return;
     try {
-      const result = await takeToPrint(s.cell, s.record, x => x.code === s.code && x.height === s.height && x.width === s.width, available(papers, requests));
+      const result = await takeToPrint(s.cell, s.record, match, available(papers, requests));
       if (!result) return notify("Khoang vừa được người khác thay đổi. Hãy chọn lại.");
       notify(result.length ? `Đã báo xuất giấy. Còn thiếu: ${listText(result)}` : "Đã báo nhân viên in giấy xuất giấy.");
     } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
