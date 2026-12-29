@@ -47,6 +47,8 @@ export async function takeToPrint(cell, record, match, papers) {
   return missing;
 }
 
+const totalShort = rows => rows.reduce((n, x) => n + x.short, 0);
+
 export function rankStacks(shelves, papers, q) {
   const stacks = [];
   for (const [cell, record] of Object.entries(shelves)) {
@@ -58,8 +60,9 @@ export function rankStacks(shelves, papers, q) {
     for (const stones of Object.values(groups)) {
       const rows = compare(stones, papers);
       const { code, height, width } = stones[0];
-      stacks.push({ cell, record, code, height, width, rows, short: rows.reduce((n, x) => n + x.short, 0) });
+      const others = compare(Object.values(record.stones).filter(x => !stones.includes(x)), papers);
+      stacks.push({ cell, record, code, height, width, rows, short: totalShort(rows), others, otherShort: totalShort(others) });
     }
   }
-  return stacks.sort((a, b) => !!a.record.flags - !!b.record.flags || a.short - b.short || a.record.at - b.record.at);
+  return stacks.sort((a, b) => !!a.record.flags - !!b.record.flags || a.short - b.short || a.otherShort - b.otherShort || a.record.at - b.record.at);
 }

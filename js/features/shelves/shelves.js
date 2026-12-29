@@ -158,9 +158,9 @@ function mount(root) {
     });
     find(".picks").replaceChildren(...stacks.map(s => {
       const item = document.createElement("li");
-      item.className = s.short ? "short" : "enough";
+      item.className = s.short || s.otherShort ? "short" : "enough";
       const text = Object.assign(document.createElement("span"), {
-        textContent: `${s.record.flags ? "⚠ " : ""}${s.cell} · ${s.code} (${s.height}×${s.width}) · ${s.rows.map(x => `${x.type}: đá ${x.need}, giấy ${x.have}`).join("; ")} · ${s.short ? `Thiếu ${s.short} tờ` : "Đủ giấy"}`
+        textContent: `${s.record.flags ? "⚠ " : ""}${s.cell} · ${s.code} (${s.height}×${s.width}) · ${s.rows.map(x => `${x.type}: đá ${x.need}, giấy ${x.have}`).join("; ")} · ${s.short ? `Thiếu ${s.short} tờ` : "Đủ giấy"}${!s.others.length ? "" : s.otherShort ? ` · Mẫu khác cùng chồng thiếu ${s.otherShort} tờ (${s.others.filter(x => x.short).map(x => `${x.code} ${x.type}: ${x.short}`).join(", ")})` : " · Mẫu khác cùng chồng đủ giấy"}`
       });
       const button = Object.assign(document.createElement("button"), { textContent: "Cẩu đi in", className: "primary" });
       button.onclick = () => takeStack(s);
