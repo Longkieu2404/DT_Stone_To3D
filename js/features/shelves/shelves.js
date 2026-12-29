@@ -4,7 +4,7 @@ import { showHistory } from "../history/cell-history.js";
 import { snapshot, undoCell } from "../../core/undo.js";
 import { log } from "../../core/history.js";
 import { compare, shortageOf, requestPaper, takeToPrint, listText, rankStacks, available, sheetsOf } from "../../core/printing.js";
-import { ROWS, COLUMNS, PATH, STATUSES } from "./shelves.config.js";
+import { ROWS, COLUMNS, PATH, STATUSES, FEW_SHORT } from "./shelves.config.js";
 
 const statusOptions = Object.entries(STATUSES).map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
 const statusOf = d => d?.status === "full" ? "waiting" : d?.status || "empty";
@@ -161,9 +161,15 @@ function mount(root) {
     });
     find(".picks").replaceChildren(...stacks.map(s => {
       const item = document.createElement("li");
-      item.className = s.short || s.otherShort ? "short" : "enough";
+      item.className = !s.short ? "enough" : s.short <= FEW_SHORT ? "few" : "many";
+      const lack = rows => rows.filter(x => x.short).map(x => `${x.code} ${x.type}: ${x.short}`).join(", ");
       const text = Object.assign(document.createElement("span"), {
-        textContent: `${s.record.flags ? "⚠ " : ""}${s.cell} · ${s.code} (${s.height}×${s.width}) · ${s.rows.map(x => `${x.type}: đá ${x.need}, giấy ${x.have}`).join("; ")} · ${s.short ? `Thiếu ${s.short} tờ` : "Đủ giấy"}${!s.others.length ? "" : s.otherShort ? ` · Mẫu khác cùng chồng thiếu ${s.otherShort} tờ (${s.others.filter(x => x.short).map(x => `${x.code} ${x.type}: ${x.short}`).join(", ")})` : " · Mẫu khác cùng chồng đủ giấy"}`
+        textContent: [
+          `${s.record.flags ? "⚠ " : ""}${s.cell}`,
+          `${s.code} (${s.height}×${s.width})`,
+          s.short ? `Thiếu ${lack(s.rows)}` : "Đủ giấy",
+          s.otherShort ? `Mẫu khác cùng chồng thiếu ${lack(s.others)}` : s.others.length ? "Có mẫu khác cùng chồng" : ""
+        ].filter(Boolean).join(" · ")
       });
       const button = Object.assign(document.createElement("button"), { textContent: "Cẩu đi in", className: "primary" });
       button.onclick = () => takeStack(s);

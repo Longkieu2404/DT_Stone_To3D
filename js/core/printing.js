@@ -78,5 +78,5 @@ export function rankStacks(shelves, papers, q) {
       stacks.push({ cell, record, code, height, width, rows, short: totalShort(rows), others, otherShort: totalShort(others) });
     }
   }
-  return stacks.sort((a, b) => !!a.record.flags - !!b.record.flags || a.short - b.short || a.otherShort - b.otherShort || a.record.at - b.record.at);
+  return stacks.sort((a, b) => !!a.record.flags - !!b.record.flags || !!a.others.length - !!b.others.length || a.short - b.short || a.otherShort - b.otherShort || a.record.at - b.record.at);
 }
