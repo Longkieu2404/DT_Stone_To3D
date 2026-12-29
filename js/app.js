@@ -1,4 +1,5 @@
 import { notify } from "./core/popup.js";
+import "./core/icons.js";
 import * as db from "./core/db.js";
 import shelves from "./features/shelves/shelves.js";
 import { isPrinter } from "./features/requests/requests.js";
@@ -10,6 +11,7 @@ const $ = id => document.getElementById(id);
 let unmount, stopRequests, known, pending = 0, signedIn = false;
 
 function badge() {
+  $("menu").classList.toggle("alerting", pending > 0);
   const link = document.querySelector('nav a[href="#giay-in"]');
   if (link) link.textContent = pending ? `${papers.title} (${pending})` : papers.title;
 }
@@ -52,11 +54,7 @@ function onUser(user) {
   unmount = null;
   $("view").replaceChildren();
   $("nav").replaceChildren();
-  $("status").textContent = "Chưa đăng nhập";
 }
-
-const onConnection = ok => $("status").textContent =
-  ok === null ? "Dùng thử: chưa đồng bộ" : ok ? "Đã đồng bộ" : "Mất kết nối";
 
 $("login").onsubmit = async e => {
   e.preventDefault();
@@ -64,8 +62,13 @@ $("login").onsubmit = async e => {
   catch { notify("Không đăng nhập được. Kiểm tra email, mật khẩu và mạng."); }
 };
 $("logout").onclick = () => db.logout();
+const setMenu = open => {
+  document.querySelector("header").classList.toggle("open", open);
+  $("menu").setAttribute("aria-expanded", open);
+};
+$("menu").onclick = () => setMenu($("menu").getAttribute("aria-expanded") !== "true");
+$("nav").onclick = () => setMenu(false);
 window.onhashchange = route;
-db.init(onUser, onConnection).catch(() => {
-  $("status").textContent = "Chưa kết nối được";
+db.init(onUser, () => {}).catch(() => {
   notify("Không tải được Firebase. Kiểm tra mạng và cấu hình.");
 });
