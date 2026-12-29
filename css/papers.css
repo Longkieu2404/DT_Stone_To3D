@@ -1,0 +1,8 @@
+.paper-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:0 8px; align-items:end; background:var(--panel); padding:12px; border-radius:4px; }
+.paper-form input, .paper-form select { width:100%; min-width:0; }
+.paper-form button { margin-bottom:12px; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; background:var(--panel); }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+td input { width:72px; }
+.paper-form .sample { grid-column:1 / -1; }

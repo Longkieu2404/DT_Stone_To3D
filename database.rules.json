@@ -1,0 +1,23 @@
+{
+  "rules": {
+    "history": {
+      ".read": "auth != null",
+      "$entry": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['place','action','by','at']) && newData.child('by').val() === auth.token.email"
+      }
+    },
+    "papers": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$paper": {
+        ".validate": "newData.hasChildren(['code','type','width','height','qty','by','at']) && newData.child('qty').val() >= 0"
+      }
+    },
+    "shelves": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$cell": { ".validate": "newData.hasChildren(['status','by','at'])" }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phòng in 3D</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/shelves.css">
+  <link rel="stylesheet" href="css/papers.css">
+</head>
+<body>
+  <header>
+    <h1>Phòng in 3D</h1>
+    <nav id="nav"></nav>
+    <span id="status">Đang kết nối…</span>
+    <button id="logout" hidden>Đăng xuất</button>
+  </header>
+  <form id="login" hidden>
+    <h2>Đăng nhập</h2>
+    <label>Email <input name="email" type="email" required autocomplete="username"></label>
+    <label>Mật khẩu <input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary">Đăng nhập</button>
+  </form>
+  <main id="view"></main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
