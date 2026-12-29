@@ -1,13 +1,32 @@
 import { notify } from "./core/popup.js";
 import * as db from "./core/db.js";
 import shelves from "./features/shelves/shelves.js";
+import suggest from "./features/suggest/suggest.js";
+import requests, { isPrinter } from "./features/requests/requests.js";
 import papers from "./features/papers/papers.js";
 import history from "./features/history/history.js";
 
-const features = [shelves, papers, history];
+const features = [shelves, suggest, requests, papers, history];
 
 const $ = id => document.getElementById(id);
-let unmount, signedIn = false;
+let unmount, stopRequests, known, pending = 0, signedIn = false;
+
+function badge() {
+  const link = document.querySelector('nav a[href="#can-in"]');
+  if (link) link.textContent = pending ? `${requests.title} (${pending})` : requests.title;
+}
+
+function follow() {
+  stopRequests?.();
+  known = undefined;
+  stopRequests = db.watch("paperRequests", value => {
+    const keys = Object.keys(value);
+    pending = keys.length;
+    badge();
+    if (isPrinter() && keys.some(key => !known?.has(key))) notify(`Có ${pending} yêu cầu in giấy đang chờ. Mở mục "Cần in giấy".`);
+    known = new Set(keys);
+  });
+}
 
 function route() {
   if (!signedIn) return;
@@ -19,13 +38,18 @@ function route() {
     a.classList.toggle("active", f === feature);
     return a;
   }));
+  badge();
 }
 
 function onUser(user) {
   signedIn = !!user;
   $("login").hidden = signedIn;
   $("logout").hidden = !signedIn || db.isDemo;
-  if (signedIn) return route();
+  if (signedIn) {
+    route();
+    return follow();
+  }
+  stopRequests?.();
   unmount?.();
   unmount = null;
   $("view").replaceChildren();

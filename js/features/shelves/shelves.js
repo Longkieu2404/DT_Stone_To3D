@@ -1,6 +1,7 @@
 import { notify, ask } from "../../core/popup.js";
 import { watch, save, currentUser } from "../../core/db.js";
 import { log } from "../../core/history.js";
+import { compare, shortageOf, requestPaper, takeToPrint, listText } from "../../core/printing.js";
 import { ROWS, COLUMNS, PATH, STATUSES } from "./shelves.config.js";
 
 const statusOptions = Object.entries(STATUSES).map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
@@ -42,7 +43,7 @@ function mount(root) {
   const find = s => root.querySelector(s);
   const rack = find(".rack"), dialog = find("dialog"), form = find("form");
   const cells = {};
-  let data = {}, selected, openedAt;
+  let data = {}, selected, openedAt, papers = {};
 
   for (let r = 1; r <= ROWS; r++) {
     const row = document.createElement("div");
@@ -207,7 +208,8 @@ function mount(root) {
     try {
       await Promise.all([
         save(PATH, selected, { ...d, status: statusOf(d), flags: [...Object.values(d.flags || {}), { reason, by, at }], by, at }),
-        log(selected, "Báo thay đổi", reason)
+        log(selected, "Báo thay đổi", reason),
+        requestPaper(selected, shortageOf(compare(Object.values(d.stones || {}).filter(x => reason === `Lấy ${x.code} (${x.type}) đi in`), papers)))
       ]);
     } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
   };
@@ -216,20 +218,20 @@ function mount(root) {
     if (!(await ask("Đã lấy hết đá trong khoang đi in? Khoang sẽ chuyển về Trống."))) return;
     const before = data[selected];
     if (before?.at !== openedAt) return notify("Khoang vừa được người khác thay đổi. Hãy đóng và mở lại.");
-    const next = { status: "empty", note: before.note || "", by: currentUser(), at: Date.now() };
-    const saving = Promise.all([
-      save(PATH, selected, next),
-      log(selected, TAKE_ALL, `Trước: ${describe(before)} → Sau: ${describe(next)}`)
-    ]);
     dialog.close();
-    try { await saving; }
-    catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
+    try {
+      const missing = await takeToPrint(selected, before, () => true, papers);
+      if (!missing) return notify("Khoang vừa được người khác thay đổi. Hãy mở lại.");
+      if (missing.length) notify(`Thiếu giấy, đã báo in: ${listText(missing)}`);
+    } catch { notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại."); }
   }
 
   find(".cancel").onclick = () => dialog.close();
   find("#q").oninput = find("#filter").onchange = render;
   render();
-  return watch(PATH, value => { data = value; render(); }, () => notify("Không đọc được dữ liệu. Kiểm tra Database Rules."));
+  const stopPapers = watch("papers", value => { papers = value; });
+  const stopShelves = watch(PATH, value => { data = value; render(); }, () => notify("Không đọc được dữ liệu. Kiểm tra Database Rules."));
+  return () => { stopPapers(); stopShelves(); };
 }
 
 export default { id: "ke-hang", title: "Kệ hàng", mount };

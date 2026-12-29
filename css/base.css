@@ -24,3 +24,4 @@ label { display:grid; gap:4px; margin-bottom:12px; }
 dialog.popup { width:min(360px, 92vw); border:0; border-top:6px solid var(--full); border-radius:8px; padding:20px; text-align:center; }
 dialog.popup .actions { display:flex; justify-content:center; gap:8px; }
 dialog.popup::backdrop { background:rgb(23 37 47 / .6); }
+label.check { display:flex; gap:8px; align-items:center; }

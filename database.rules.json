@@ -7,6 +7,10 @@
         ".validate": "newData.hasChildren(['place','action','by','at']) && newData.child('by').val() === auth.token.email"
       }
     },
+    "paperRequests": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
     "papers": {
       ".read": "auth != null",
       ".write": "auth != null",

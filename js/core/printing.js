@@ -1,0 +1,48 @@
+import { save, change, currentUser } from "./db.js";
+import { log } from "./history.js";
+
+export const REQUESTS = "paperRequests";
+const idOf = x => [String(x.code).trim().toUpperCase(), x.type, Number(x.height), Number(x.width)].join("|");
+
+export function compare(stones, papers) {
+  const stock = {};
+  for (const p of Object.values(papers)) stock[idOf(p)] = p.qty;
+  return stones.map(x => {
+    const need = Number(x.qty) || 0, have = stock[idOf(x)] || 0;
+    return { ...x, need, have, short: Math.max(0, need - have) };
+  });
+}
+
+export const listText = items => items.map(x => `${x.code} ${x.type} (${x.height}×${x.width}): ${x.qty} tờ`).join(", ");
+
+export async function requestPaper(cell, items) {
+  if (!items.length) return;
+  const at = Date.now();
+  await save(REQUESTS, `${at}-${Math.random().toString(36).slice(2, 8)}`, { cell, items, by: currentUser(), at });
+}
+
+export const shortageOf = rows => rows.filter(x => x.short).map(({ code, type, height, width, short }) => ({ code, type, height, width, qty: short }));
+
+export async function takeToPrint(cell, record, match, papers) {
+  const stones = Object.values(record.stones || {});
+  const taken = stones.filter(match), left = stones.filter(x => !match(x));
+  const by = currentUser(), at = Date.now();
+  const next = left.length ? { ...record, stones: left, by, at } : { status: "empty", note: record.note || "", by, at };
+  const done = await change("shelves", cell, old => !old ? null : old.at !== record.at ? undefined : next);
+  if (!done) return null;
+  const rows = compare(taken, papers);
+  for (const row of rows) {
+    const key = Object.keys(papers).find(k => idOf(papers[k]) === idOf(row));
+    let used = 0;
+    if (key && row.need) await change("papers", key, old => {
+      if (!old) return null;
+      used = Math.min(old.qty, row.need);
+      return { ...old, qty: old.qty - used, by, at };
+    });
+    row.short = row.need - used;
+  }
+  const missing = shortageOf(rows);
+  await requestPaper(cell, missing);
+  await log(cell, "Cẩu đá đi in", `${taken.map(x => `${x.code} ${x.type} SL ${x.qty}`).join(", ")}${missing.length ? ` | Thiếu giấy: ${listText(missing)}` : " | Đủ giấy"}`);
+  return missing;
+}

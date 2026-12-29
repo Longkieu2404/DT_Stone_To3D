@@ -23,6 +23,7 @@ export const currentUser = () => isDemo ? "Dùng thử" : auth.currentUser.email
 
 const read = path => { try { return JSON.parse(localStorage.getItem(path)) || {}; } catch { return {}; } };
 const listeners = {};
+const emit = (path, data) => listeners[path]?.forEach(callback => callback(data));
 
 export function watch(path, callback, onError, limit) {
   if (!isDemo) {
@@ -30,16 +31,16 @@ export function watch(path, callback, onError, limit) {
     const source = limit ? fb.query(ref, fb.orderByKey(), fb.limitToLast(limit)) : ref;
     return fb.onValue(source, s => callback(s.val() || {}), onError);
   }
-  listeners[path] = callback;
+  (listeners[path] ||= new Set()).add(callback);
   callback(read(path));
-  return () => delete listeners[path];
+  return () => listeners[path].delete(callback);
 }
 
 export async function save(path, key, value) {
   if (!isDemo) return fb.set(fb.ref(database, `${path}/${key}`), value);
   const data = { ...read(path), [key]: value };
   localStorage.setItem(path, JSON.stringify(data));
-  listeners[path]?.(data);
+  emit(path, data);
 }
 
 export async function change(path, key, updater) {
@@ -49,6 +50,6 @@ export async function change(path, key, updater) {
   if (next === undefined) return false;
   if (next === null) delete data[key]; else data[key] = next;
   localStorage.setItem(path, JSON.stringify(data));
-  listeners[path]?.(data);
+  emit(path, data);
   return true;
 }
