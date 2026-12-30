@@ -66,7 +66,7 @@ function mount(root) {
         const swap = other => run(() => Promise.all([update(key, { pos: slabs[other][1].pos }), update(slabs[other][0], { pos: x.pos })]));
         button(li, "↑", () => swap(i - 1), "Đưa lên").disabled = i === 0;
         button(li, "↓", () => swap(i + 1), "Đưa xuống").disabled = i === slabs.length - 1;
-        button(li, "Bỏ chọn", () => run(() => update(key, { confirmed: false })));
+        button(li, "Bỏ chọn", () => run(() => update(key, { confirmed: false })), "Bỏ chọn");
         button(li, "In xong", async () => {
           if (!(await ask(`Đã in xong tấm ${nameOf(x)}?`))) return;
           run(async () => {

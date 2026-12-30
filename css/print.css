@@ -5,3 +5,9 @@
 .print-racks li:nth-child(even) { background:#d8e8ee; }
 .print-racks { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap:16px; align-items:start; }
 .print-racks button:disabled { opacity:.35; cursor:default; }
+@media (max-width:720px) {
+  .print-racks li { flex-wrap:nowrap; gap:5px; padding:8px; }
+  .print-racks li span { min-width:0; }
+  .print-racks li button:not(.cell):not(.chip) { flex:none; min-height:40px; min-width:36px; padding:6px 9px; white-space:nowrap; }
+  .print-racks li button[data-kind=warn]:not(.cell):not(.chip) { font-size:0; gap:0; min-width:40px; }
+}
