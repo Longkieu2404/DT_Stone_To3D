@@ -48,3 +48,5 @@ nav a { display:flex; align-items:center; gap:10px; }
   header button#logout:not(.cell):not(.chip) { justify-content:flex-start; gap:10px; padding:10px 16px; }
 }
 @media (prefers-reduced-motion:reduce) { #drawer, #backdrop { transition:none !important; } }
+h1 { display:flex; align-items:center; gap:10px; }
+h1 img { flex:none; border-radius:8px; }
