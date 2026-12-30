@@ -10,27 +10,22 @@ const keyOf = p => encodeURIComponent([p.code, p.type, p.width, p.height].join("
 const stamp = () => ({ by: currentUser(), at: Date.now() });
 const fail = () => notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại.");
 
-let tab = "out";
-
 function mount(root) {
   root.innerHTML = `
-    <div class="subtabs">
-      <button type="button" data-tab="out">Xuất giấy</button>
-      <button type="button" data-tab="in">Thêm giấy</button>
-    </div>
-    <div data-panel="out">
     <section class="requests"></section>
-    <h2>Kho giấy</h2>
+    <section class="summary"></section>
+    <div class="stock-head">
+      <h2>Kho giấy</h2>
+      <button type="button" class="view-history">Xem lịch sử</button>
+      <button type="button" class="open-add">Thêm giấy</button>
+    </div>
     <div class="toolbar"><input autocomplete="off" type="search" placeholder="Tìm mã giấy" aria-label="Tìm mã giấy"></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Mã giấy</th><th>Loại</th><th>Dài × Ngang (cm)</th><th>Số lượng</th><th>Cập nhật</th><th>Xuất giấy</th></tr></thead>
+      <thead><tr><th>Mã giấy</th><th>Loại</th><th>Dài × Ngang (cm)</th><th>Số lượng</th><th>Cập nhật</th><th></th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <p><button type="button" data-history="out">Xem lịch sử xuất giấy</button></p>
-    </div>
-    <div data-panel="in">
-    <section class="summary"></section>
-    <h2>Thêm giấy</h2>
+    <dialog class="add-paper">
+      <h2>Thêm giấy</h2>
     <form autocomplete="off" class="paper-form">
       <label class="sample">Chọn mẫu trên kệ <select></select></label>
       <label>Mã giấy <input autocomplete="off" name="code" required maxlength="40"></label>
@@ -40,16 +35,12 @@ function mount(root) {
       <label>Số lượng <input autocomplete="off" name="qty" type="number" required min="1" step="1"></label>
       <button class="primary">Thêm giấy</button>
     </form>
-    <p><button type="button" data-history="in">Xem lịch sử thêm giấy</button></p>
-    </div>`;
-  const show = name => {
-    tab = name;
-    root.querySelectorAll("[data-panel]").forEach(el => el.hidden = el.dataset.panel !== name);
-    root.querySelectorAll("[data-tab]").forEach(el => el.setAttribute("aria-pressed", el.dataset.tab === name));
-  };
-  root.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => show(el.dataset.tab));
-  root.querySelectorAll("[data-history]").forEach(el => el.onclick = () => showPaperHistory(el.dataset.history));
-  show(tab);
+      <div class="actions"><button type="button" class="close-add">Đóng</button></div>
+    </dialog>`;
+  const addDialog = root.querySelector(".add-paper");
+  root.querySelector(".open-add").onclick = () => addDialog.showModal();
+  root.querySelector(".close-add").onclick = () => addDialog.close();
+  root.querySelector(".view-history").onclick = () => showPaperHistory();
 
   const find = s => root.querySelector(s);
   const form = find("form"), search = find("[type=search]"), body = find("tbody");
@@ -69,17 +60,7 @@ function mount(root) {
       tr.insertCell().textContent = text;
     }
     const actions = tr.insertCell();
-    actions.innerHTML = `<input autocomplete="off" type="number" min="1" step="1" value="1" aria-label="Số lượng xuất"> <button>Xuất</button> <button>Xóa</button>`;
-    const [amount, take, remove] = actions.children;
-    take.onclick = async () => {
-      const n = Number(amount.value);
-      if (!Number.isInteger(n) || n < 1) return notify("Nhập số lượng là số nguyên từ 1 trở lên.");
-      try {
-        const done = await change(PATH, key, old => !old ? null : old.qty < n ? undefined : { ...old, qty: old.qty - n, ...stamp() });
-        if (!done) return notify("Số lượng xuất lớn hơn số còn lại.");
-        await log("Giấy in", "Xuất giấy", `${p.code} (${p.type}) ${p.height}×${p.width}: ${n}`);
-      } catch { fail(); }
-    };
+    const remove = actions.appendChild(Object.assign(document.createElement("button"), { textContent: "Xóa" }));
     remove.onclick = () => ask(`Xóa dòng ${p.code} (${p.type})?`).then(ok => ok && change(PATH, key, () => null)
       .then(() => log("Giấy in", "Xóa dòng", `${p.code} (${p.type}) ${p.height}×${p.width}, còn ${p.qty}`)).catch(fail));
     return tr;
@@ -91,7 +72,7 @@ function mount(root) {
       .filter(([, p]) => p.code.includes(q))
       .sort(([, a], [, b]) => a.code.localeCompare(b.code) || a.type.localeCompare(b.type));
     body.replaceChildren(...list.map(([key, p]) => row(key, p)));
-    if (!list.length) Object.assign(body.insertRow().insertCell(), { colSpan: 6 }).textContent = q ? "Không tìm thấy mã giấy." : "Chưa có giấy. Thêm mẫu đầu tiên ở trên.";
+    if (!list.length) Object.assign(body.insertRow().insertCell(), { colSpan: 6 }).textContent = q ? "Không tìm thấy mã giấy." : "Chưa có giấy. Bấm Thêm giấy để nhập mẫu đầu tiên.";
   }
 
   form.onsubmit = async e => {
@@ -102,6 +83,7 @@ function mount(root) {
     if (!paper.code) return;
     const key = keyOf(paper), existed = key in data;
     form.reset();
+    addDialog.close();
     try {
       await change(PATH, key, old => ({ ...paper, qty: (old?.qty || 0) + qty, ...stamp() }));
       await log("Giấy in", "Thêm giấy", `${paper.code} (${paper.type}) ${paper.height}×${paper.width}: ${qty}`);
