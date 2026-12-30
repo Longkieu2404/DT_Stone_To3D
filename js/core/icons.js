@@ -1,5 +1,6 @@
 const PATHS = {
   printer: "M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z",
+  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   menu: "M4 6h16M4 12h16M4 18h16",
   shelf: "M4 3v18M20 3v18M4 9h16M4 16h16",
   paper: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7",
@@ -24,7 +25,7 @@ const RULES = [
   [/^(Lưu|Đã cập nhật)/, "save", "main"], [/^Báo/, "bell", "warn"],
   [/^Xem lịch sử/, "history", "info"], [/^Hoàn tác/, "undo", "warn"],
   [/^Cẩu cả/, "crane", "info"], [/^Cẩu/, "crane", "main"],
-  [/^Xuất/, "send", "main"], [/^Kệ hàng/, "shelf"], [/^Kệ in/, "printer"],
+  [/^Xuất/, "send", "main"], [/^Kệ hàng/, "shelf"], [/^Kệ in/, "printer"], [/^Thống kê/, "chart"],
   [/^Đưa lên kệ/, "plus", "main"], [/^Xác nhận/, "check", "add"], [/^(Trả|Bỏ)/, "undo", "warn"], [/^In xong/, "check", "add"], [/^Giấy in/, "paper"]
 ];
 

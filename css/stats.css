@@ -1,0 +1,14 @@
+.stat-total { font-size:22px; font-weight:700; }
+.chart-wrap { overflow-x:auto; background:var(--panel); border-radius:6px; padding:12px; }
+.columns { display:flex; gap:6px; min-width:520px; }
+.column { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; border-radius:4px; padding:4px 0; }
+.column.picked { background:#ffe9a8; }
+.column .value { min-height:20px; font-weight:700; }
+.column .track { width:70%; height:200px; display:flex; align-items:flex-end; border-bottom:2px solid var(--ink); }
+.column .track i { display:block; width:100%; background:var(--accent); border-radius:4px 4px 0 0; }
+.column .label { font-size:12px; white-space:nowrap; }
+.bars { background:var(--panel); border-radius:6px; padding:12px; }
+.bar { display:grid; grid-template-columns:90px 1fr 80px; gap:10px; align-items:center; margin-bottom:8px; }
+.bar .track { background:var(--bg); border-radius:4px; }
+.bar .track i { display:block; height:18px; background:var(--full); border-radius:4px; }
+.bar b { text-align:right; }
