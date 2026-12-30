@@ -24,7 +24,7 @@ export function mountRequests(root) {
     const give = rows.map(x => ({ ...x, qty: Math.min(x.need, x.have) })).filter(x => x.qty);
     if (!give.length) return notify("Kho chưa có giấy cho yêu cầu này. Hãy in rồi nhập ở Thêm giấy.");
     const left = rows.filter(x => x.short).map(({ code, type, height, width, short }) => ({ code, type, height, width, qty: short }));
-    if (!(await ask(`Xuất: ${listText(give)}.${left.length ? ` Còn thiếu: ${listText(left)}.` : ""}`))) return;
+    if (!(await ask(`Xuất giấy:\n${give.map(x => listText([x])).join("\n")}`))) return;
     const by = currentUser(), at = Date.now(), issued = { ...r.issued };
     for (const x of give) {
       x.key = Object.keys(papers).find(k => idOf(papers[k]) === idOf(x));
