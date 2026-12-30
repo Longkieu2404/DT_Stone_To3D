@@ -25,37 +25,35 @@ export function mountShift(root) {
       <select aria-label="Ca làm"><option value="day">Ca ngày (7h đến 19h)</option><option value="night">Ca đêm (19h đến 7h hôm sau)</option></select>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Mã</th>${COLUMNS.map(([, label]) => `<th>${label}</th>`).join("")}</tr></thead>
+      <thead><tr><th>Mã</th><th>Loại</th>${COLUMNS.map(([, label]) => `<th>${label}</th>`).join("")}</tr></thead>
       <tbody></tbody>
     </table></div>`;
   const date = root.querySelector("input"), shift = root.querySelector("select"), body = root.querySelector("tbody");
   ({ date: date.value, shift: shift.value } = currentShift());
   let entries = [];
 
-  const describe = rows => {
-    if (!rows.length) return "0";
-    const sum = list => list.reduce((n, r) => n + r.qty, 0);
-    const types = ["T", "S"].map(type => [type, sum(rows.filter(r => r.type === type))]).filter(([, n]) => n);
-    return `${sum(rows)} (${types.map(([type, n]) => `${type}: ${n}`).join(", ")})`;
-  };
+  const sum = rows => rows.reduce((n, r) => n + r.qty, 0);
 
   function render() {
     body.replaceChildren();
     if (!date.value) return;
     const [start, end] = range(date.value, shift.value);
     const data = COLUMNS.map(([kind]) => records(entries, kind).filter(r => r.at >= start && r.at < end));
-    const codes = [...new Set(data.flat().map(r => r.code))].sort();
-    for (const code of codes) {
+    const keys = [...new Set(data.flat().map(r => JSON.stringify([r.code, r.type])))].map(key => JSON.parse(key))
+      .sort(([a, x], [b, y]) => a.localeCompare(b) || y.localeCompare(x));
+    for (const [code, type] of keys) {
       const tr = body.insertRow();
-      for (const text of [code, ...data.map(rows => describe(rows.filter(r => r.code === code)))]) tr.insertCell().textContent = text;
+      const totals = data.map(rows => sum(rows.filter(r => r.code === code && r.type === type)));
+      for (const text of [code, type, ...totals]) tr.insertCell().textContent = text;
     }
-    if (!codes.length) {
-      Object.assign(body.insertRow().insertCell(), { colSpan: 5, textContent: "Ca này chưa có số liệu." });
+    if (!keys.length) {
+      Object.assign(body.insertRow().insertCell(), { colSpan: 6, textContent: "Ca này chưa có số liệu." });
       return;
     }
     const tr = body.insertRow();
     tr.style.fontWeight = "700";
-    for (const text of ["Tổng cộng", ...data.map(describe)]) tr.insertCell().textContent = text;
+    Object.assign(tr.insertCell(), { colSpan: 2, textContent: "Tổng cộng" });
+    for (const rows of data) tr.insertCell().textContent = sum(rows);
   }
 
   date.onchange = shift.onchange = render;
