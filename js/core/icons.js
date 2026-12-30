@@ -23,7 +23,7 @@ const RULES = [
   [/^Thêm/, "plus", "add"], [/^(Xóa|×)/, "trash", "danger"],
   [/^(Đóng|Hủy)/, "close", "muted"], [/^Đồng ý/, "check", "add"],
   [/^(Lưu|Đã cập nhật)/, "save", "main"], [/^Báo/, "bell", "warn"],
-  [/^Xem lịch sử/, "history", "info"], [/^Hoàn tác/, "undo", "warn"],
+  [/^Xem lịch sử/, "history", "info"], [/^Xem chi tiết/, "paper", "info"], [/^Hoàn tác/, "undo", "warn"],
   [/^Cẩu cả/, "crane", "info"], [/^Cẩu/, "crane", "main"],
   [/^Xuất/, "send", "main"], [/^Kệ hàng/, "shelf"], [/^Kệ in/, "printer"], [/^Thống kê/, "chart"],
   [/^Đưa lên kệ/, "plus", "main"], [/^Xác nhận/, "check", "add"], [/^(Trả|Bỏ)/, "undo", "warn"], [/^In xong/, "check", "add"], [/^Giấy in/, "paper"]

@@ -7,10 +7,10 @@ export const isPrinter = () => { try { return localStorage.getItem("isPrinter") 
 
 export function mountRequests(root) {
   root.innerHTML = `
-    <h2>Giấy cần xuất cho đá đã cẩu</h2>
+    <h2>Yêu cầu xuất giấy</h2>
     <p><label class="check"><input type="checkbox"> Máy này của nhân viên in giấy (hiện popup khi có yêu cầu mới)</label></p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Thời gian</th><th>Vị trí</th><th>Giấy cần xuất</th><th>Người cẩu</th><th></th></tr></thead>
+      <thead><tr><th>Thời gian</th><th>Vị trí</th><th>Số tờ cần xuất</th><th>Người cẩu</th><th></th></tr></thead>
       <tbody></tbody>
     </table></div>`;
   const check = root.querySelector("input"), body = root.querySelector("tbody");
@@ -40,19 +40,53 @@ export function mountRequests(root) {
     } catch { notify("Chưa xuất được trọn vẹn. Kiểm tra mạng, kho giấy và yêu cầu."); }
   }
 
+  let detail;
+
+  function showDetail(key) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "detail";
+    dialog.innerHTML = `<h2></h2><ul></ul><div class="actions"><button type="button">Đóng</button><button type="button">Xuất giấy</button></div>`;
+    const list = dialog.querySelector("ul"), [close, send] = dialog.querySelectorAll("button");
+    const refresh = () => {
+      const r = requests[key];
+      if (!r || r.done) return dialog.close();
+      dialog.querySelector("h2").textContent = `Xuất giấy cho đá ở ${r.cell}`;
+      const rows = compare(Object.values(r.items || {}), papers), codes = new Map();
+      for (const x of rows) codes.set(x.code, [...(codes.get(x.code) || []), x]);
+      list.replaceChildren(...[...codes].map(([code, parts]) => {
+        const sizes = new Set(parts.map(x => `${x.height}×${x.width}`)).size > 1;
+        const sum = field => parts.reduce((n, x) => n + x[field], 0);
+        const text = (field, only) => parts.filter(x => !only || x.short).map(x => `${x.type}${sizes ? ` ${x.height}×${x.width}` : ""}: ${x[field]}`).join(", ");
+        const li = document.createElement("li");
+        li.className = sum("short") ? "lack" : "enough";
+        li.append(Object.assign(document.createElement("strong"), { textContent: `Mã ${code}: cần ${sum("need")} tờ (${text("need")})` }),
+          Object.assign(document.createElement("span"), { textContent: sum("short") ? `Thiếu ${sum("short")} tờ (${text("short", true)})` : "Đủ giấy" }));
+        return li;
+      }));
+      send.disabled = !rows.some(x => Math.min(x.need, x.have) > 0);
+    };
+    close.onclick = () => dialog.close();
+    send.onclick = () => issue(key, requests[key]);
+    dialog.onclose = () => { dialog.remove(); detail = undefined; };
+    document.body.append(dialog);
+    detail = { refresh, close: () => dialog.close() };
+    dialog.showModal();
+    refresh();
+  }
+
   function render() {
     body.replaceChildren();
     const open = Object.entries(requests).filter(([, r]) => !r.done).sort(([, a], [, b]) => a.at - b.at);
     for (const [key, r] of open) {
       const tr = body.insertRow();
-      const items = compare(Object.values(r.items || {}), papers)
-        .map(x => `${x.code} ${x.type} (${x.height}×${x.width}): cần ${x.need}, kho ${x.have}${x.short ? `, thiếu ${x.short}` : ""}`).join("; ");
-      for (const text of [new Date(r.at).toLocaleString("vi-VN"), r.cell, items, r.by]) tr.insertCell().textContent = text;
-      const button = Object.assign(document.createElement("button"), { textContent: "Xuất giấy", className: "primary" });
-      button.onclick = () => issue(key, r);
+      const total = Object.values(r.items || {}).reduce((n, x) => n + x.qty, 0);
+      for (const text of [new Date(r.at).toLocaleString("vi-VN"), r.cell, total, r.by]) tr.insertCell().textContent = text;
+      const button = Object.assign(document.createElement("button"), { textContent: "Xem chi tiết" });
+      button.onclick = () => showDetail(key);
       tr.insertCell().append(button);
     }
     if (!open.length) Object.assign(body.insertRow().insertCell(), { colSpan: 5 }).textContent = "Không có yêu cầu xuất giấy nào.";
+    detail?.refresh();
   }
 
   const a = watch(REQUESTS, value => { requests = value; render(); }, () => {
@@ -60,5 +94,5 @@ export function mountRequests(root) {
     Object.assign(body.insertRow().insertCell(), { colSpan: 5 }).textContent = "Không đọc được yêu cầu. Hãy dán lại database.rules.json vào Firebase rồi Publish.";
   });
   const b = watch("papers", value => { papers = value; render(); });
-  return () => { a(); b(); };
+  return () => { a(); b(); detail?.close(); };
 }
