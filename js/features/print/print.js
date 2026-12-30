@@ -3,7 +3,11 @@ import { log } from "../../core/history.js";
 import { QUEUE, RACKS } from "../../core/printing.js";
 import { notify, ask } from "../../core/popup.js";
 
-const nameOf = x => `${x.code} ${x.type} (${x.height}×${x.width})`;
+function namer(slabs) {
+  const short = x => `${x.code} ${x.type}`, sizes = {};
+  for (const [, x] of slabs) (sizes[short(x)] ||= new Set()).add(`${x.height}×${x.width}`);
+  return x => sizes[short(x)].size > 1 ? `${short(x)} (${x.height}×${x.width})` : short(x);
+}
 const add = (parent, tag, text = "") => parent.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
 
 function mount(root) {
@@ -24,7 +28,7 @@ function mount(root) {
   };
 
   function render() {
-    const all = Object.entries(queue);
+    const all = Object.entries(queue), nameOf = namer(all);
     const groups = new Map();
     for (const [key, x] of all.filter(([, x]) => !x.rack).sort(([a], [b]) => a.localeCompare(b))) {
       const id = `${x.from}|${key.split("-")[0]}`;
@@ -34,7 +38,7 @@ function mount(root) {
     for (const slabs of groups.values()) {
       const li = add(waiting, "li"), counts = {};
       for (const [, x] of slabs) counts[nameOf(x)] = (counts[nameOf(x)] || 0) + 1;
-      add(li, "span", `${slabs[0][1].from} · ${slabs.length} tấm (${Object.entries(counts).map(([name, n]) => `${name}: ${n}`).join(", ")})`);
+      add(li, "span", `Chồng ${slabs.length} tấm (${Object.entries(counts).map(([name, n]) => `${name}: ${n}`).join(", ")})`);
       for (const rack of RACKS) {
         button(li, `Đưa lên kệ ${rack}`, () => run(() => {
           const start = Date.now();
@@ -46,32 +50,44 @@ function mount(root) {
 
     racks.replaceChildren();
     for (const rack of RACKS) {
-      const slabs = all.filter(([, x]) => x.rack === rack).sort(([, a], [, b]) => a.pos - b.pos);
+      const onRack = all.filter(([, x]) => x.rack === rack);
+      const slabs = onRack.filter(([, x]) => x.confirmed).sort(([, a], [, b]) => a.pos - b.pos);
+      const choices = new Map();
+      for (const [key, x] of onRack.filter(([, x]) => !x.confirmed).sort(([a], [b]) => a.localeCompare(b))) {
+        const name = nameOf(x);
+        choices.set(name, [...(choices.get(name) || []), key]);
+      }
       const section = add(racks, "section");
-      add(section, "h2", `Kệ in ${rack} (${slabs.length} tấm)`);
-      const pending = slabs.filter(([, x]) => !x.confirmed);
-      if (pending.length) {
-        add(section, "p", "Kiểm tra thứ tự các tấm rồi xác nhận.");
-        button(section, "Xác nhận thứ tự", () => run(() => Promise.all(pending.map(([key]) => update(key, { confirmed: true })))));
-      } else if (slabs.length) add(section, "p", "Đã xác nhận thứ tự.");
+      add(section, "h2", `Kệ in ${rack} (${onRack.length} tấm)`);
       const list = add(section, "ol");
       slabs.forEach(([key, x], i) => {
         const li = add(list, "li");
-        add(li, "span", `${i + 1}. ${nameOf(x)} · từ ${x.from}`);
-        const swap = other => run(() => Promise.all([update(key, { pos: slabs[other][1].pos, confirmed: false }), update(slabs[other][0], { pos: x.pos, confirmed: false })]));
+        add(li, "span", `${i + 1}. ${nameOf(x)}`);
+        const swap = other => run(() => Promise.all([update(key, { pos: slabs[other][1].pos }), update(slabs[other][0], { pos: x.pos })]));
         button(li, "↑", () => swap(i - 1), "Đưa lên").disabled = i === 0;
         button(li, "↓", () => swap(i + 1), "Đưa xuống").disabled = i === slabs.length - 1;
-        button(li, "Trả lại", () => run(() => update(key, { rack: 0, pos: 0, confirmed: false })));
-        const done = button(li, "In xong", async () => {
+        button(li, "Bỏ chọn", () => run(() => update(key, { confirmed: false })));
+        button(li, "In xong", async () => {
           if (!(await ask(`Đã in xong tấm ${nameOf(x)}?`))) return;
           run(async () => {
             await change(QUEUE, key, () => null);
             await log(x.from, "In xong trên kệ in", `${nameOf(x)}, kệ in ${rack}`);
           });
         });
-        done.disabled = !!pending.length;
       });
-      if (!slabs.length) add(section, "p", "Kệ đang trống.");
+      if (choices.size) {
+        const select = add(section, "select");
+        select.setAttribute("aria-label", `Chọn tấm thứ ${slabs.length + 1} của kệ in ${rack}`);
+        select.add(new Option(`Chọn tấm thứ ${slabs.length + 1}…`, ""));
+        for (const [name, keys] of choices) select.add(new Option(`${name} (còn ${keys.length})`, name));
+        select.onchange = () => {
+          const keys = choices.get(select.value);
+          if (!keys) return;
+          select.disabled = true;
+          run(() => update(keys[0], { confirmed: true, pos: Date.now() }));
+        };
+      }
+      if (!onRack.length) add(section, "p", "Kệ đang trống.");
     }
   }
 

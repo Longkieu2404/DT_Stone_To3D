@@ -25,7 +25,7 @@ const RULES = [
   [/^Xem lịch sử/, "history", "info"], [/^Hoàn tác/, "undo", "warn"],
   [/^Cẩu cả/, "crane", "info"], [/^Cẩu/, "crane", "main"],
   [/^Xuất/, "send", "main"], [/^Kệ hàng/, "shelf"], [/^Kệ in/, "printer"],
-  [/^Đưa lên kệ/, "plus", "main"], [/^Xác nhận/, "check", "add"], [/^Trả/, "undo", "warn"], [/^In xong/, "check", "add"], [/^Giấy in/, "paper"]
+  [/^Đưa lên kệ/, "plus", "main"], [/^Xác nhận/, "check", "add"], [/^(Trả|Bỏ)/, "undo", "warn"], [/^In xong/, "check", "add"], [/^Giấy in/, "paper"]
 ];
 
 function decorate() {
