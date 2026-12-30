@@ -3,9 +3,10 @@ import "./core/icons.js";
 import * as db from "./core/db.js";
 import shelves from "./features/shelves/shelves.js";
 import { isPrinter } from "./features/requests/requests.js";
+import printRacks from "./features/print/print.js";
 import papers from "./features/papers/papers.js";
 
-const features = [shelves, papers];
+const features = [shelves, printRacks, papers];
 
 const $ = id => document.getElementById(id);
 let unmount, stopRequests, known, pending = 0, signedIn = false;

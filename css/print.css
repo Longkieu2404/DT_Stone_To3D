@@ -1,0 +1,6 @@
+.waiting, .print-racks ol { list-style:none; margin:0; padding:0; }
+.waiting li, .print-racks li { display:flex; flex-wrap:wrap; gap:6px; align-items:center; background:var(--panel); padding:8px 10px; margin-bottom:6px; border-left:6px solid var(--full); }
+.waiting span, .print-racks li span { flex:1; min-width:200px; font-weight:600; }
+.print-racks li:nth-child(even) { background:#d8e8ee; }
+.print-racks { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap:16px; align-items:start; }
+.print-racks button:disabled { opacity:.35; cursor:default; }

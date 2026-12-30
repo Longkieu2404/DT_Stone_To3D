@@ -14,6 +14,9 @@ export async function undoCell(cell, record) {
   for (const [key, qty] of Object.entries(papers)) {
     await change("papers", key, old => !old ? null : { ...old, qty: old.qty + qty, by, at });
   }
+  for (const key of Object.values(record.undo.slabs || {})) {
+    await change("printQueue", key, () => null);
+  }
   if (request) {
     let issued = {};
     await change("paperRequests", request, old => {

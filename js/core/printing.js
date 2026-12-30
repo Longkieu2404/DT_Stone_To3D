@@ -56,7 +56,13 @@ export async function takeToPrint(cell, record, match, papers) {
   } catch {
     notify(`Đá đã cẩu nhưng CHƯA gửi được yêu cầu xuất giấy (kiểm tra Database Rules). Hãy báo trực tiếp: ${listText(items)}`);
   }
-  await change("shelves", cell, old => !old ? null : old.at !== at ? undefined : { ...old, undo: { ...old.undo, request: request || null } });
+  let slabs = [];
+  try {
+    slabs = await queueSlabs(cell, taken);
+  } catch {
+    notify("Đá đã cẩu nhưng chưa đưa được vào Kệ in (kiểm tra Database Rules).");
+  }
+  await change("shelves", cell, old => !old ? null : old.at !== at ? undefined : { ...old, undo: { ...old.undo, request: request || null, slabs } });
   await log(cell, "Cẩu đá đi in", `${taken.map(x => `${x.code} ${x.type} SL ${x.qty}`).join(", ")}${missing.length ? ` | Thiếu giấy: ${listText(missing)}` : " | Đủ giấy"}`);
   return missing;
 }
@@ -79,4 +85,14 @@ export function rankStacks(shelves, papers, q) {
     }
   }
   return stacks.sort((a, b) => !!a.record.flags - !!b.record.flags || !!a.others.length - !!b.others.length || a.short - b.short || a.otherShort - b.otherShort || a.record.at - b.record.at);
+}
+
+export const QUEUE = "printQueue";
+
+export async function queueSlabs(cell, stones) {
+  const at = Date.now(), by = currentUser();
+  const slabs = sheetsOf(stones).flatMap(({ qty, ...stone }) => Array.from({ length: qty }, () => stone));
+  const keys = slabs.map((_, i) => `${at}-${String(i).padStart(3, "0")}-${Math.random().toString(36).slice(2, 6)}`);
+  await Promise.all(slabs.map((stone, i) => save(QUEUE, keys[i], { ...stone, from: cell, rack: 0, pos: 0, by, at })));
+  return keys;
 }

@@ -11,6 +11,10 @@
       ".read": "auth != null",
       ".write": "auth != null"
     },
+    "printQueue": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
     "papers": {
       ".read": "auth != null",
       ".write": "auth != null",
