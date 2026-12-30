@@ -12,3 +12,7 @@
 .bar .track { background:var(--bg); border-radius:4px; }
 .bar .track i { display:block; height:18px; background:var(--full); border-radius:4px; }
 .bar b { text-align:right; }
+.shift-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.shift-head h2 { flex:1; margin:0; }
+.shift-head input { width:170px; }
+.shift-info { color:var(--muted); }

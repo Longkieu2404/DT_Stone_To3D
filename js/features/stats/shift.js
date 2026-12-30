@@ -19,18 +19,20 @@ function range(date, shift) {
 
 export function mountShift(root) {
   root.innerHTML = `
-    <h2>Tổng hợp theo ca</h2>
-    <div class="toolbar">
+    <div class="shift-head">
+      <h2>Tổng hợp theo ca</h2>
       <input type="date" aria-label="Ngày bắt đầu ca">
       <select aria-label="Ca làm"><option value="day">Ca ngày (7h đến 19h)</option><option value="night">Ca đêm (19h đến 7h hôm sau)</option></select>
     </div>
+    <p class="shift-info" aria-live="polite"></p>
     <div class="table-wrap"><table>
       <thead><tr><th>Mã</th><th>Loại</th>${COLUMNS.map(([, label]) => `<th>${label}</th>`).join("")}</tr></thead>
       <tbody></tbody>
     </table></div>`;
   const date = root.querySelector("input"), shift = root.querySelector("select"), body = root.querySelector("tbody");
   ({ date: date.value, shift: shift.value } = currentShift());
-  let entries = [];
+  const info = root.querySelector(".shift-info");
+  let entries = [], follow = true;
 
   const sum = rows => rows.reduce((n, r) => n + r.qty, 0);
 
@@ -38,6 +40,8 @@ export function mountShift(root) {
     body.replaceChildren();
     if (!date.value) return;
     const [start, end] = range(date.value, shift.value);
+    const stamp = d => `${d.getHours()}h ngày ${d.getDate()}/${d.getMonth() + 1}`;
+    info.textContent = `${follow ? "Ca đang làm" : "Đang xem ca khác"}: từ ${stamp(start)} đến ${stamp(end)}`;
     const data = COLUMNS.map(([kind]) => records(entries, kind).filter(r => r.at >= start && r.at < end));
     const keys = [...new Set(data.flat().map(r => JSON.stringify([r.code, r.type])))].map(key => JSON.parse(key))
       .sort(([a, x], [b, y]) => a.localeCompare(b) || y.localeCompare(x));
@@ -56,6 +60,19 @@ export function mountShift(root) {
     for (const rows of data) tr.insertCell().textContent = sum(rows);
   }
 
-  date.onchange = shift.onchange = render;
+  date.onchange = shift.onchange = () => {
+    const now = currentShift();
+    follow = !date.value || (date.value === now.date && shift.value === now.shift);
+    if (!date.value) ({ date: date.value, shift: shift.value } = now);
+    render();
+  };
+  const timer = setInterval(() => {
+    if (!root.isConnected) return clearInterval(timer);
+    const now = currentShift();
+    if (follow && (date.value !== now.date || shift.value !== now.shift)) {
+      ({ date: date.value, shift: shift.value } = now);
+      render();
+    }
+  }, 30000);
   return value => { entries = value; render(); };
 }
