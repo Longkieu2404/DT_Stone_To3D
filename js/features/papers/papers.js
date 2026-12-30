@@ -1,5 +1,6 @@
 import { notify, ask } from "../../core/popup.js";
 import { watch, change, currentUser } from "../../core/db.js";
+import { showPaperHistory } from "./paper-history.js";
 import { mountSummary } from "./summary.js";
 import { mountRequests } from "../requests/requests.js";
 import { log } from "../../core/history.js";
@@ -9,11 +10,27 @@ const keyOf = p => encodeURIComponent([p.code, p.type, p.width, p.height].join("
 const stamp = () => ({ by: currentUser(), at: Date.now() });
 const fail = () => notify("Chưa lưu được. Kiểm tra mạng và quyền truy cập rồi thử lại.");
 
+let tab = "out";
+
 function mount(root) {
   root.innerHTML = `
+    <div class="subtabs">
+      <button type="button" data-tab="out">Xuất giấy</button>
+      <button type="button" data-tab="in">Thêm giấy</button>
+    </div>
+    <div data-panel="out">
     <section class="requests"></section>
-    <section class="summary"></section>
     <h2>Kho giấy</h2>
+    <div class="toolbar"><input autocomplete="off" type="search" placeholder="Tìm mã giấy" aria-label="Tìm mã giấy"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Mã giấy</th><th>Loại</th><th>Dài × Ngang (cm)</th><th>Số lượng</th><th>Cập nhật</th><th>Xuất giấy</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p><button type="button" data-history="out">Xem lịch sử xuất giấy</button></p>
+    </div>
+    <div data-panel="in">
+    <section class="summary"></section>
+    <h2>Thêm giấy</h2>
     <form autocomplete="off" class="paper-form">
       <label class="sample">Chọn mẫu trên kệ <select></select></label>
       <label>Mã giấy <input autocomplete="off" name="code" required maxlength="40"></label>
@@ -23,11 +40,16 @@ function mount(root) {
       <label>Số lượng <input autocomplete="off" name="qty" type="number" required min="1" step="1"></label>
       <button class="primary">Thêm giấy</button>
     </form>
-    <div class="toolbar"><input autocomplete="off" type="search" placeholder="Tìm mã giấy" aria-label="Tìm mã giấy"></div>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Mã giấy</th><th>Loại</th><th>Dài × Ngang (cm)</th><th>Số lượng</th><th>Cập nhật</th><th>Xuất giấy</th></tr></thead>
-      <tbody></tbody>
-    </table></div>`;
+    <p><button type="button" data-history="in">Xem lịch sử thêm giấy</button></p>
+    </div>`;
+  const show = name => {
+    tab = name;
+    root.querySelectorAll("[data-panel]").forEach(el => el.hidden = el.dataset.panel !== name);
+    root.querySelectorAll("[data-tab]").forEach(el => el.setAttribute("aria-pressed", el.dataset.tab === name));
+  };
+  root.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => show(el.dataset.tab));
+  root.querySelectorAll("[data-history]").forEach(el => el.onclick = () => showPaperHistory(el.dataset.history));
+  show(tab);
 
   const find = s => root.querySelector(s);
   const form = find("form"), search = find("[type=search]"), body = find("tbody");

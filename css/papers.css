@@ -14,3 +14,7 @@ tbody tr:hover { background:#ffe9a8; }
 .detail li.enough { border-color:#2e8b47; background:#d6f2dc; }
 .detail li.lack { border-color:#c62828; background:#ffd9d6; }
 .detail button:disabled { opacity:.4; cursor:default; }
+.subtabs { display:flex; gap:8px; margin-bottom:8px; }
+.subtabs button { flex:1; max-width:220px; padding:12px; }
+.subtabs button[aria-pressed=false] { opacity:.45; }
+dialog.paper-history { width:min(900px, 96vw); }
