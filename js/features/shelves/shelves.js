@@ -123,6 +123,8 @@ function mount(root) {
       const title = Object.assign(document.createElement("strong"), { textContent: stones.length ? stones.map(x => `${x.code} (${x.type})`).join(", ") : STATUSES[status] });
       const info = Object.assign(document.createElement("span"), { textContent: stones.length ? STATUSES[status] : d.note || "" });
       el.replaceChildren(code, title, info);
+      const sheets = stones.reduce((n, x) => n + (Number(x.qty) || 0), 0);
+      if (sheets) el.append(Object.assign(document.createElement("b"), { className: "count", textContent: sheets, title: `${sheets} tấm` }));
       el.title = stones.map(x => `${x.code} ${x.type}: ${x.height || "?"} × ${x.width || "?"} cm, SL ${x.qty || "?"}`).join("\n");
     }
     for (const row of rack.children) row.hidden = (q !== "" || filter === "flag") && !row.querySelector(".cell:not(.dim)");

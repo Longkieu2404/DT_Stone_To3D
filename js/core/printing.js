@@ -1,4 +1,4 @@
-import { save, change, currentUser } from "./db.js";
+import { save, change, once, currentUser } from "./db.js";
 import { notify } from "./popup.js";
 import { snapshot } from "./undo.js";
 import { log } from "./history.js";
@@ -88,11 +88,14 @@ export function rankStacks(shelves, papers, q) {
 }
 
 export const QUEUE = "printQueue";
+export const RACKS = [1, 2];
 
 export async function queueSlabs(cell, stones) {
   const at = Date.now(), by = currentUser();
+  const current = Object.values(await once(QUEUE));
+  const rack = RACKS.find(r => !current.some(x => x.rack === r)) || 0;
   const slabs = sheetsOf(stones).flatMap(({ qty, ...stone }) => Array.from({ length: qty }, () => stone));
   const keys = slabs.map((_, i) => `${at}-${String(i).padStart(3, "0")}-${Math.random().toString(36).slice(2, 6)}`);
-  await Promise.all(slabs.map((stone, i) => save(QUEUE, keys[i], { ...stone, from: cell, rack: 0, pos: 0, by, at })));
+  await Promise.all(slabs.map((stone, i) => save(QUEUE, keys[i], { ...stone, from: cell, rack, pos: rack ? at + i : 0, by, at })));
   return keys;
 }

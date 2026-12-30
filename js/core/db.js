@@ -53,3 +53,8 @@ export async function change(path, key, updater) {
   emit(path, data);
   return true;
 }
+
+export async function once(path) {
+  if (isDemo) return read(path);
+  return (await fb.get(fb.ref(database, path))).val() || {};
+}
