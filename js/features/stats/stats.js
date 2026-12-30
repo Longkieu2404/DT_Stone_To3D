@@ -1,5 +1,6 @@
 import { watch } from "../../core/db.js";
 import { HISTORY } from "../../core/history.js";
+import { mountShift } from "./shift.js";
 import { records } from "./parse.js";
 
 const KINDS = { printed: ["Đá đã in xong", "tấm"], craned: ["Đá cẩu đi in", "tấm"], added: ["Giấy in (nhập kho)", "tờ"], issued: ["Giấy đã xuất", "tờ"] };
@@ -29,6 +30,8 @@ function buckets(period) {
 
 function mount(root) {
   root.innerHTML = `
+    <section class="shift"></section>
+    <h2>Biểu đồ</h2>
     <div class="toolbar">
       <select name="kind" aria-label="Loại thống kê">${options(KINDS)}</select>
       <select name="period" aria-label="Kỳ thống kê">${options(PERIODS)}</select>
@@ -41,6 +44,7 @@ function mount(root) {
     <div class="bars"></div>`;
   const find = s => root.querySelector(s);
   const [kind, period, code] = ["kind", "period", "code"].map(n => find(`[name=${n}]`));
+  const updateShift = mountShift(find(".shift"));
   let entries = [], picked = null;
 
   function render() {
@@ -92,7 +96,8 @@ function mount(root) {
   kind.onchange = period.onchange = () => { picked = null; render(); };
   code.onchange = render;
   render();
-  return watch(HISTORY, value => { entries = Object.values(value); render(); },
+  updateShift(entries);
+  return watch(HISTORY, value => { entries = Object.values(value); updateShift(entries); render(); },
     () => { find(".stat-total").textContent = "Không đọc được số liệu. Kiểm tra mạng và Database Rules."; }, 10000);
 }
 
